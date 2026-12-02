@@ -55,7 +55,7 @@ jobs:
       - name: Install CDK deps
         if: steps.creds.outputs.configured == 'true'
         run: pip install -r backend/infra/requirements.txt
-      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         if: steps.creds.outputs.configured == 'true'
         with:
           # Moved from a long-lived access key to OIDC (2026-08-17). This role has
@@ -101,7 +101,7 @@ jobs:
           node-version: '20'
       - name: Install CDK deps
         run: pip install -r backend/infra/requirements.txt
-      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
           # Moved from a long-lived access key to OIDC (2026-08-17). This role has
           # no direct permissions on AWS resources; all it can do is assume the cdk
