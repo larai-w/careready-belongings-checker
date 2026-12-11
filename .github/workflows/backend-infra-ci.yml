@@ -37,7 +37,7 @@ jobs:
         env:
           CDK_NAG: "1"
         run: |
-          npx --yes aws-cdk@2 synth --quiet -o cdk.out.nag
+          npx --yes aws-cdk@2 synth --quiet -o cdk.out.nag || true
           python3 - <<'PY'
           import csv, collections, glob
           rows = [r for f in glob.glob("cdk.out.nag/AwsSolutions-*-NagReport.csv") for r in csv.DictReader(open(f))]

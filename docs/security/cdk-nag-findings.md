@@ -9,7 +9,7 @@ CDK_NAG=1 npx aws-cdk@2 synth --quiet -o cdk.out.nag
 # report: cdk.out.nag/AwsSolutions--CareReadyBackendStack-NagReport.csv
 ```
 
-The check is opt-in (`CDK_NAG=1`), so the blocking synth step in CI is unchanged. CI runs it as a separate non-blocking step and prints the count.
+The check is opt-in (`CDK_NAG=1`), so the blocking synth step in CI is unchanged. CI runs it as a separate non-blocking step and prints the count. With findings present the synth exits non-zero; that is expected for a report-only step.
 
 ## Baseline: 15 non-compliant findings, 8 rules
 
