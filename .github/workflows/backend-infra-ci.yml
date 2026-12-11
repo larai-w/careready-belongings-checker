@@ -31,6 +31,21 @@ jobs:
         run: |
           npx --yes aws-cdk@2 synth --quiet
           python3 validate_template.py cdk.out/CareReadyBackendStack.template.json
+      - name: cdk-nag security report (non-blocking)
+        continue-on-error: true
+        working-directory: backend/infra
+        env:
+          CDK_NAG: "1"
+        run: |
+          npx --yes aws-cdk@2 synth --quiet -o cdk.out.nag
+          python3 - <<'PY'
+          import csv, collections, glob
+          rows = [r for f in glob.glob("cdk.out.nag/AwsSolutions-*-NagReport.csv") for r in csv.DictReader(open(f))]
+          bad = collections.Counter(r["Rule ID"] for r in rows if r["Compliance"] == "Non-Compliant")
+          print(f"cdk-nag non-compliant findings: {sum(bad.values())}")
+          for rule, n in sorted(bad.items()):
+              print(f"  {rule}: {n}")
+          PY
       - name: Golden Path infrastructure report (non-blocking)
         id: golden-path
         continue-on-error: true
