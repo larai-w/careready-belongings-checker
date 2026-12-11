@@ -21,7 +21,7 @@ The check is opt-in (`CDK_NAG=1`), so the blocking synth step in CI is unchanged
 | COG8 — user pool not on the Plus feature plan | 1 | `FacilityUserPool` | Plus tier has per-user cost; probably accept with a reason | pending |
 | IAM4 — AWS managed policy | 2 | `ApiFunction`, `PushSender` service roles | `AWSLambdaBasicExecutionRole` from CDK defaults; commonly accepted with a reason | pending |
 | IAM5 — wildcard permissions | 2 | `ApiFunction`, `PushSender` default policies | Comes from CDK `grant*` helpers (e.g. DynamoDB index ARNs `/index/*`). Review each statement; suppress with evidence or narrow | pending |
-| L1 — Lambda not on the latest runtime | 2 | `ApiFunction`, `PushSender` (python3.12) | Candidate fix: move to the newest supported Python runtime after tests pass | pending |
+| L1 — Lambda not on the latest runtime | 2 | `ApiFunction`, `PushSender` (python3.12) | python3.12 is GA and supported until 2028-10-31 (deprecation date). The rule's "latest" is python3.15, still a **preview** runtime (not for production per AWS); python3.13/3.14 are GA options but CI and deploy pin Python 3.12, so a move needs CI, bundling image and pywebpush wheels checked together. Suggest: accept with this reason now; plan the move in 2027 | pending |
 | SNS3 — topic does not enforce SSL for publishers | 1 | `FeedbackTopic` | Candidate fix: `enforce_ssl=True` on the topic (small change) | pending |
 
 Nothing here was found by running against the live account; it is a static check of the synthesized template. No resource was changed by this PR.
