@@ -15,7 +15,7 @@ The check is opt-in (`CDK_NAG=1`), so the blocking synth step in CI is unchanged
 
 | Rule | Count | Resource | First reading | Owner decision |
 |---|---|---|---|---|
-| APIG4 — route without authorization | 5 | `POST /v1/templates/redeem`, `/v1/ocr/items`, `/v1/feedback`, `/v1/push/subscribe`, `/v1/push/unsubscribe` | Likely intentional: the family-side app has no login. These routes sit behind the WAF web ACL and API throttling. Needs a written reason per route before suppressing | pending |
+| APIG4 — route without authorization | 5 | `POST /v1/templates/redeem`, `/v1/ocr/items`, `/v1/feedback`, `/v1/push/subscribe`, `/v1/push/unsubscribe` | Likely intentional: the family-side app has no login. API throttling applies; the WAF web ACL exists in code but is **off by default** (cost decision 2026-08-17, enabled with `-c enable_waf=true` when the facility pilot starts), so today these routes rely on throttling only. Needs a written reason per route before suppressing | pending |
 | APIG1 — no access logging on the HTTP API stage | 1 | `HttpApi/DefaultStage` | Candidate fix: enable access logs to CloudWatch Logs with a short retention and no request bodies (privacy runbook 17 applies) | pending |
 | COG2 — user pool does not require MFA | 1 | `FacilityUserPool` | Facility staff accounts. Optional TOTP MFA is a candidate; forcing MFA affects onboarding | pending |
 | COG8 — user pool not on the Plus feature plan | 1 | `FacilityUserPool` | Plus tier has per-user cost; probably accept with a reason | pending |
