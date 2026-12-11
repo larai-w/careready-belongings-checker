@@ -18,6 +18,7 @@ from aws_cdk import aws_events as events
 from aws_cdk import aws_events_targets as targets
 from aws_cdk import aws_iam as iam
 from aws_cdk import aws_lambda as lambda_
+from aws_cdk import aws_logs as logs
 from aws_cdk import aws_secretsmanager as secretsmanager
 from aws_cdk import aws_sns as sns
 from aws_cdk import aws_wafv2 as wafv2
@@ -263,6 +264,26 @@ class CareReadyBackendStack(Stack):
                     throttling_rate_limit=10.0,
                     throttling_burst_limit=20,
                 )
+            )
+
+            # cdk-nag APIG1: アクセスログ。プライバシーのため IP・利用者 ID・本文は
+            # 記録しない(経路・状態・時間だけ)。保持は 30 日。
+            request_log_group = logs.LogGroup(
+                self,
+                "RequestLogGroup",
+                retention=logs.RetentionDays.ONE_MONTH,
+            )
+            cfn_stage.access_log_settings = apigwv2.CfnStage.AccessLogSettingsProperty(
+                destination_arn=request_log_group.log_group_arn,
+                format=(
+                    '{"requestId":"$context.requestId",'
+                    '"requestTime":"$context.requestTime",'
+                    '"httpMethod":"$context.httpMethod",'
+                    '"routeKey":"$context.routeKey",'
+                    '"status":"$context.status",'
+                    '"responseLength":"$context.responseLength",'
+                    '"integrationLatency":"$context.integrationLatency"}'
+                ),
             )
 
         # --- S1: WAF(Web ACL)— レートリミット + AWSマネージドルール ---
