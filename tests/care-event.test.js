@@ -31,3 +31,43 @@ test('empty memo is not exported as an event candidate', () => {
     null,
   );
 });
+
+const syntheticInput = {
+  eventId: 'demo-event',
+  outingId: 'demo-outing',
+  memo: 'Example note',
+  recordedAt: '2040-01-01T00:00:00Z',
+};
+
+test('candidate trims identifiers and the recorded timestamp', () => {
+  const candidate = buildOutingMemoCandidate({
+    ...syntheticInput,
+    eventId: ' demo-event ',
+    outingId: ' demo-outing ',
+    recordedAt: ' 2040-01-01T00:00:00Z ',
+  });
+  assert.equal(candidate.eventId, syntheticInput.eventId);
+  assert.equal(candidate.outingId, syntheticInput.outingId);
+  assert.equal(candidate.recordedAt, syntheticInput.recordedAt);
+});
+
+test('candidate accepts a 500-character memo and trims an overlong memo to 500', () => {
+  const limit = 'x'.repeat(500);
+  for (const memo of [limit, ' ' + limit + 'y ']) {
+    assert.equal(buildOutingMemoCandidate({ ...syntheticInput, memo }).memo, limit);
+  }
+});
+
+for (const [field, invalid, error] of [
+  ['eventId', '   ', /^eventId is required$/],
+  ['outingId', null, /^outingId is required$/],
+  ['memo', 123, /^memo must be a string$/],
+  ['recordedAt', '', /^recordedAt is required$/],
+]) {
+  test(`candidate rejects invalid ${field}`, () => {
+    assert.throws(() => buildOutingMemoCandidate({ ...syntheticInput, [field]: invalid }), {
+      name: 'TypeError',
+      message: error,
+    });
+  });
+}
