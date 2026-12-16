@@ -20,6 +20,18 @@ def references(value: object, logical_id: str) -> bool:
     return value == logical_id
 
 
+def function_id(resources: dict, name: str) -> str:
+    matches = [
+        logical_id
+        for logical_id, resource in resources.items()
+        if resource.get("Type") == "AWS::Lambda::Function"
+        and resource.get("Properties", {}).get("FunctionName") == name
+    ]
+    if len(matches) != 1:
+        fail(f"expected exactly one {name} function")
+    return matches[0]
+
+
 def main() -> None:
     template_path = Path(
         sys.argv[1] if len(sys.argv) > 1 else "cdk.out/CareReadyBackendStack.template.json"
@@ -27,15 +39,10 @@ def main() -> None:
     template = json.loads(template_path.read_text(encoding="utf-8"))
     resources = template.get("Resources", {})
 
-    api_functions = [
-        logical_id
-        for logical_id, resource in resources.items()
-        if resource.get("Type") == "AWS::Lambda::Function"
-        and resource.get("Properties", {}).get("FunctionName") == "careready-api"
-    ]
-    if len(api_functions) != 1:
-        fail("expected exactly one careready-api function")
-    api_function = api_functions[0]
+    api_name = "careready-api"
+    sender_name = "careready-push-sender"
+    api_function = function_id(resources, api_name)
+    sender_function = function_id(resources, sender_name)
 
     versions = [
         (logical_id, resource)
@@ -78,18 +85,27 @@ def main() -> None:
         fail("every HTTP API integration must invoke the prod alias")
 
     expected_alarms = {
-        "CareReady-ApiLambda-Errors",
-        "CareReady-PushSender-Errors",
+        "CareReady-ApiLambda-Errors": (api_name, api_function),
+        "CareReady-PushSender-Errors": (sender_name, sender_function),
     }
-    alarms = {
-        resource.get("Properties", {}).get("AlarmName"): resource
-        for resource in resources.values()
-        if resource.get("Type") == "AWS::CloudWatch::Alarm"
-    }
-    if not expected_alarms.issubset(alarms):
-        fail("API and push-sender error alarms are required")
-    for alarm_name in expected_alarms:
-        properties = alarms[alarm_name].get("Properties", {})
+    for alarm_name, (name, logical_id) in expected_alarms.items():
+        matches = [
+            resource["Properties"]
+            for resource in resources.values()
+            if resource.get("Type") == "AWS::CloudWatch::Alarm"
+            and resource.get("Properties", {}).get("AlarmName") == alarm_name
+        ]
+        if len(matches) != 1:
+            fail(f"expected exactly one {alarm_name} alarm")
+        properties = matches[0]
+        if properties.get("Namespace") != "AWS/Lambda":
+            fail(f"{alarm_name} must use the AWS/Lambda namespace")
+        # A nested reference or an extra dimension can select a different series.
+        if properties.get("Dimensions") not in (
+            [{"Name": "FunctionName", "Value": {"Ref": logical_id}}],
+            [{"Name": "FunctionName", "Value": name}],
+        ):
+            fail(f"{alarm_name} must target {name} by FunctionName (Ref or exact name)")
         if properties.get("MetricName") != "Errors":
             fail(f"{alarm_name} must monitor Lambda Errors")
         if properties.get("Threshold") != 1:
