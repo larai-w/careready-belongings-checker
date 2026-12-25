@@ -144,7 +144,7 @@ class CareReadyBackendStack(Stack):
 
         # --- フィードバック通知(SNS: 届いた声をメールに) ---
         feedback_topic = sns.Topic(
-            self, "FeedbackTopic", topic_name="careready-feedback"
+            self, "FeedbackTopic", topic_name="careready-feedback", enforce_ssl=True
         )
         feedback_topic.grant_publish(fn)
         fn.add_environment("FEEDBACK_TOPIC_ARN", feedback_topic.topic_arn)
