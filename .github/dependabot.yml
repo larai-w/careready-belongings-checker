@@ -29,3 +29,16 @@ updates:
     labels:
       - dependencies
       - python
+    groups:
+      # aws-cdk-lib pins exact versions of its jsii/asset packages; bumping one
+      # lock line at a time left the lock uninstallable (2026-12). Bump together.
+      aws-cdk:
+        patterns:
+          - "aws-cdk*"
+          - "constructs"
+          - "jsii"
+      aws-sdk:
+        patterns:
+          - "boto3"
+          - "botocore"
+          - "s3transfer"
